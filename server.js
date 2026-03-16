@@ -26,12 +26,19 @@ const app = express();
 const server = http.createServer(app);
 const io = socketIo(server, {
     cors: {
-        origin: "*",
-        methods: ["GET", "POST"]
+        origin: [
+            "http://localhost:3000", 
+            "http://127.0.0.1:3000",
+            "http://10.180.133.44:3000",
+            "http://192.168.56.1:3000"
+        ],
+        methods: ["GET", "POST"],
+        credentials: true
     }
 });
 
 const PORT = process.env.PORT || 3000;
+const HOST = process.env.HOST || '0.0.0.0';
 
 // Security middleware
 app.use(helmet({
@@ -58,7 +65,7 @@ app.use(cookieParser());
 
 // CORS configuration
 app.use(cors({
-    origin: ['http://localhost:3000', 'http://127.0.0.1:3000'],
+    origin: ['http://localhost:3000', 'http://127.0.0.1:3000', 'http://10.180.133.44:3000', 'http://192.168.56.1:3000'],
     credentials: true
 }));
 
@@ -145,9 +152,12 @@ app.use(errorHandler.notFound);
 app.use(errorHandler.errorHandler);
 
 // Start server
-server.listen(PORT, () => {
-    console.log(`Server running on port ${PORT}`);
-    console.log(`Access the application at: http://localhost:${PORT}`);
+server.listen(PORT, HOST, () => {
+    console.log(`Server running on ${HOST}:${PORT}`);
+    console.log(`Local access: http://localhost:${PORT}`);
+    console.log(`Network access: http://10.180.133.44:${PORT}`);
+    console.log(`Network access: http://192.168.56.1:${PORT}`);
+    console.log('Server is accessible from other devices on your network!');
 });
 
 module.exports = app;
