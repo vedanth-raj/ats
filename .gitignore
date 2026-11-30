@@ -109,3 +109,9 @@ certificates/
 
 # Test files
 test-logs.html
+# Local tools and binaries
+*.exe
+ngrok/
+
+# Runtime data (keep empty files in repo)
+data/attendance.json

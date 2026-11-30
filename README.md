@@ -1,238 +1,77 @@
-# Unified Attendance System (UAS)
+# Face Recognition Attendance System
 
-A modern, production-ready web-based attendance system with advanced face recognition capabilities.
+A web-based attendance system that identifies employees from a live camera image and records check-in and check-out automatically. A **Node.js/Express** web server is integrated with a **Python face-recognition engine** (dlib / `face_recognition`).
 
-## 🚀 **Latest Update - Complete Face Recognition System**
+## How it works
 
-### ✨ **New Features:**
-- **🎯 Multi-Photo Training:** Register employees with multiple photos for 95%+ accuracy
-- **📷 Live Camera Integration:** Real-time camera capture for registration and attendance
-- **🤖 AI-Powered Recognition:** Advanced face recognition with confidence scoring
-- **📱 Modern UI/UX:** Responsive design with intuitive user interface
-- **⚡ Real-Time Processing:** Instant face recognition and attendance marking
+```
+Browser (camera, WebRTC)
+        │  photo
+        ▼
+Node.js / Express API ──spawn──► Python engine (face_recognition + dlib)
+        │                              │ 1. detect the face (exactly one face per photo)
+        │                              │ 2. compute a 128-number face encoding
+        │                              │ 3. compare with registered encodings (Euclidean distance)
+        │ ◄────── JSON result ─────────┘ 4. match if distance ≤ 0.4, otherwise "unknown"
+        ▼
+Attendance service → check-in / check-out record → Admin dashboard
+```
 
-### 🎉 **Key Capabilities:**
-- **Employee Management:** Complete CRUD operations with photo management
-- **Face Recognition Attendance:** Camera-based automatic employee identification
-- **Manual Fallback:** Traditional ID-based attendance for reliability
-- **Admin Dashboard:** Comprehensive system monitoring and analytics
-- **Production Ready:** Enterprise-grade security and performance
+- **Registration:** each employee is enrolled with one or more photos. Each photo becomes a face encoding, stored locally.
+- **Verification:** a new photo is encoded and compared with every registered encoding. Confidence = `1 − distance`.
+- **Threshold:** the match tolerance was tightened from **0.6 to 0.4** to stop false matches. Faces that don't match come back as **"Unknown person"** instead of the closest employee.
+- **Fallback:** attendance can also be marked manually by employee ID.
 
-## 🌟 **Features**
+## Features
 
-### 🔍 **Advanced Face Recognition**
-- Multi-photo training (up to 5 photos per employee)
-- Real-time camera capture and processing
-- High-accuracy face matching with confidence scores
-- Automatic employee identification for attendance
+- Employee registration with camera capture or photo upload
+- Face-recognition check-in and check-out, plus a manual ID fallback
+- Admin dashboard: statistics, logs, configuration, health status
+- REST API (see below)
+- Security basics: Helmet security headers, API rate limiting, input validation, central error handling
 
-### 👥 **Employee Management**
-- Complete employee database with photos
-- Bulk photo upload and camera capture
-- Employee profiles with department management
-- Photo preview and management interface
+## Tech stack
 
-### 📊 **Attendance Tracking**
-- **Face Recognition Mode:** Camera-based automatic attendance
-- **Manual Mode:** Traditional Employee ID entry
-- Real-time attendance records and history
-- Check-in/check-out with timestamp tracking
+| Layer | Technology |
+|---|---|
+| Backend | Node.js, Express, Multer (uploads), Helmet, express-rate-limit, Morgan |
+| Face engine | Python, `face_recognition` (dlib ResNet face encodings), OpenCV, NumPy |
+| Frontend | HTML, CSS, JavaScript, WebRTC camera API, Canvas |
+| Storage | JSON files (employees, attendance) and a local encodings file |
 
-### 🎛️ **Admin Dashboard**
-- System statistics and health monitoring
-- Employee and attendance analytics
-- Real-time system status indicators
-- Comprehensive reporting capabilities
+## API
 
-### 🔒 **Security & Reliability**
-- Rate limiting and security headers
-- Input validation and error handling
-- Secure file upload and storage
-- Production-ready architecture
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET / POST | `/api/employees` | List or create employees |
+| POST | `/api/face/register` | Add a face photo for an employee |
+| POST | `/api/face/verify` | Identify the person in a photo |
+| GET | `/api/face/status` | Check whether the face engine is available |
+| POST | `/api/attendance/checkin` · `/checkout` | Record attendance |
+| GET | `/api/attendance` · `/api/attendance/report` | Records and report |
+| GET | `/api/system/health` | Health check |
+| GET/PUT/DELETE | `/api/admin/*` | Admin stats, logs, configuration |
 
-## 📋 **Quick Start**
+## Run it locally
 
-### 1. **Installation**
 ```bash
-# Clone the repository
-git clone https://github.com/vedanth-raj/UAS.git
-cd UAS
-
-# Install Node.js dependencies
+git clone https://github.com/vedanth-raj/ats.git
+cd ats
 npm install
-
-# Set up face recognition (optional but recommended)
-python setup_face_recognition.py
+pip install -r python/requirements.txt   # needs CMake and a C++ build tool for dlib
+npm start                                # http://localhost:3000
 ```
 
-### 2. **Start the Server**
-```bash
-npm start
-```
-Access at: **http://localhost:3000**
+Browsers allow the camera only on `localhost` or HTTPS. For other devices on your network, see [docs/HTTPS_SETUP_INSTRUCTIONS.md](docs/HTTPS_SETUP_INSTRUCTIONS.md) (`npm run start:https`).
 
-### 3. **Face Recognition Setup (Optional)**
-For full face recognition capabilities:
-```bash
-# Install CMake (Windows)
-# Download from: https://cmake.org/download/
+More guides are in [`docs/`](docs/): setup, face-recognition setup, network access and camera troubleshooting.
 
-# Install Python libraries
-pip install face_recognition opencv-python numpy Pillow dlib
-```
+## Privacy
 
-## 🎯 **Usage Guide**
+No real face photos or face data are stored in this repository. `uploads/` and the encoding files are git-ignored, and the data files start empty.
 
-### **Employee Registration:**
-1. Navigate to **Employee Registration**
-2. Fill in employee details (ID, name, email, department)
-3. **Use Camera** to capture multiple photos OR upload image files
-4. Submit to register with face recognition training
+## Known limitations and next steps
 
-### **Attendance Marking:**
-1. Go to **Mark Attendance**
-2. Choose method:
-   - **Face Recognition:** Use camera for automatic identification
-   - **Manual Entry:** Enter Employee ID manually
-3. Complete check-in or check-out
-
-### **Admin Management:**
-1. Access **Admin Dashboard**
-2. View system statistics and employee data
-3. Monitor attendance records and generate reports
-4. Check system health and face recognition status
-
-## 🛠️ **Technical Stack**
-
-### **Backend:**
-- **Node.js** with Express.js framework
-- **Python** face recognition engine
-- **JSON** file-based data storage
-- **Multer** for file upload handling
-
-### **Frontend:**
-- **Vanilla JavaScript** with modern ES6+
-- **Responsive CSS** with mobile support
-- **WebRTC** for camera access
-- **Canvas API** for image processing
-
-### **Face Recognition:**
-- **Python face_recognition** library
-- **dlib** for face detection and encoding
-- **OpenCV** for image processing
-- **NumPy** for numerical operations
-
-## 📁 **Project Structure**
-
-```
-unified-attendance-interface/
-├── server.js                 # Main server application
-├── package.json             # Node.js dependencies
-├── public/                  # Frontend files
-│   ├── index.html          # Main dashboard
-│   ├── employee-registration.html
-│   ├── attendance.html
-│   └── admin/index.html    # Admin dashboard
-├── services/               # Backend services
-│   ├── employee-service.js
-│   ├── attendance-service.js
-│   ├── face-recognition.js
-│   └── system-monitor.js
-├── python/                 # Face recognition engine
-│   ├── face_recognition_engine.py
-│   └── requirements.txt
-├── routes/                 # API routes
-├── data/                   # Data storage
-└── uploads/               # File uploads
-```
-
-## 🔧 **API Endpoints**
-
-### **Employee Management:**
-- `GET /api/employees` - Get all employees
-- `POST /api/employees` - Create new employee
-- `PUT /api/employees/:id` - Update employee
-- `DELETE /api/employees/:id` - Delete employee
-
-### **Face Recognition:**
-- `POST /api/face/register` - Register employee face
-- `POST /api/face/verify` - Verify employee face
-- `GET /api/face/status` - Get face recognition status
-
-### **Attendance:**
-- `GET /api/attendance` - Get attendance records
-- `POST /api/attendance/checkin` - Employee check-in
-- `POST /api/attendance/checkout` - Employee check-out
-- `GET /api/attendance/report` - Generate reports
-
-### **System:**
-- `GET /api/system/health` - Health check
-- `GET /api/system/status` - System status
-
-## 🚀 **Production Deployment**
-
-### **Requirements:**
-- Node.js 14+ 
-- Python 3.7+ (for face recognition)
-- CMake (for dlib compilation)
-- 4GB+ RAM (recommended)
-
-### **Environment Setup:**
-```bash
-# Production environment variables
-NODE_ENV=production
-PORT=3000
-FACE_RECOGNITION_ENABLED=true
-FACE_RECOGNITION_CONFIDENCE_THRESHOLD=0.6
-```
-
-### **Security Considerations:**
-- Implement proper authentication (JWT recommended)
-- Use HTTPS in production
-- Set up proper database (PostgreSQL/MongoDB)
-- Configure rate limiting and input validation
-- Regular security updates and monitoring
-
-## 📊 **Performance & Scalability**
-
-### **Current Capabilities:**
-- **Concurrent Users:** 100+ simultaneous users
-- **Face Recognition:** 2-5 seconds per verification
-- **Storage:** JSON-based (suitable for small-medium deployments)
-- **Accuracy:** 95%+ with multiple training photos
-
-### **Scaling Recommendations:**
-- Database migration (PostgreSQL/MongoDB) for large deployments
-- Redis for session management and caching
-- Load balancing for high-traffic scenarios
-- CDN for static asset delivery
-
-## 🤝 **Contributing**
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📄 **License**
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🙏 **Acknowledgments**
-
-- **face_recognition** library by Adam Geitgey
-- **dlib** library for face detection
-- **OpenCV** for image processing
-- **Express.js** for web framework
-
-## 📞 **Support**
-
-For support and questions:
-- Create an issue on GitHub
-- Check the documentation in `/docs`
-- Review troubleshooting guides in setup files
-
----
-
-**🎉 Your modern, AI-powered attendance system is ready for production use!**
+- Admin routes use a fixed demo token. Next step: JWT login with hashed passwords (bcrypt is already a dependency).
+- Data lives in JSON files. Next step: a database such as DynamoDB or MySQL, with photos in S3.
+- Add liveness detection so a printed photo can't be used to check in.
